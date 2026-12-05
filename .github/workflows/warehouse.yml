@@ -1,0 +1,29 @@
+name: Warehouse checks
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      PG_PASSWORD: disposableTestOnly
+      DATABASE_URL: postgresql://postgres:disposableTestOnly@localhost:55432/olist
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt
+      - run: docker compose up -d --wait warehouse
+      - run: python checks.py
+      - name: Execute the Airflow DAG against the same snapshot
+        run: |
+          docker compose run --rm --build airflow bash -c 'airflow db migrate && airflow dags test olist_nightly 2025-01-01'
+          python - <<'PY'
+          import os, psycopg
+          with psycopg.connect(os.environ["DATABASE_URL"]) as db:
+              assert db.execute("select run_id,inserted,updated,total from olist.health").fetchone() == (4,0,0,2)
+          PY
+      - if: always()
+        run: docker compose down -v
