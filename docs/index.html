@@ -1,0 +1,25 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Delivery performance • Olist</title>
+<style>
+*{box-sizing:border-box}body{background:#f4f4ee;color:#103b3a;font:16px system-ui;margin:0}main{width:min(1120px,94%);margin:40px auto}header,nav,section{display:flex;gap:16px;flex-wrap:wrap;align-items:center}header{justify-content:space-between}small,label,footer{font-size:13px;color:#506866}strong{letter-spacing:.15em;font-size:12px}h1{font:normal clamp(34px,5vw,58px) Georgia;margin:8px 0}select,button{background:white;color:inherit;border:1px solid #ccd5cf;padding:10px;border-radius:6px;font:inherit}select{display:block;margin-top:5px}section{margin:24px 0}article{flex:1;min-width:156px;background:white;padding:20px;border-radius:10px}b{display:block;font-size:31px;margin-top:5px;font-variant-numeric:tabular-nums}aside{background:#113f3b;color:#fff;padding:22px;border-radius:10px;line-height:1.6}div{overflow:auto;background:white;border-radius:10px}table{width:100%;border-collapse:collapse;white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}td,th{padding:12px 16px;border-bottom:1px solid #eceeea}th{font-size:13px;color:#506866}td:first-child,th:first-child{text-align:left}i{display:inline-block;background:#e9794f;height:9px;border-radius:2px;margin-right:10px}tr:hover{background:#f6f9f5}footer{line-height:1.7;margin:24px 0}a{color:inherit}h2{font-size:21px;margin:26px 0 12px}button{cursor:pointer}
+</style><main><header><div style="background:none"><strong>OLIST &nbsp; / &nbsp; BRAZIL</strong><h1>Delivery performance</h1></div><nav><label>Purchase year<select id="year"><option value="">All years</option></select></label><label>Destination<select id="state"><option value="">All states</option></select></label><label>Rank by<select id="rank"><option value="1">Late orders</option><option value="7">Late rate</option><option value="6">Days overdue</option></select></label></nav></header>
+<section id="metrics"></section><aside id="insight"></aside><h2>Destination breakdown</h2>
+<div><table><thead><tr><th>State</th><th>Delivered</th><th>Late orders</th><th>Late %</th><th>Late ★</th><th>On time ★</th><th>Days overdue</th></tr></thead><tbody id="rows"></tbody></table></div>
+<footer>Late means delivered after the estimated calendar date. Only delivered orders with known arrival dates qualify. Ratings use the latest answered review per order, excluding missing scores. Days overdue sums positive delays. Small groups can have volatile rates. This historical snapshot is descriptive.<br>
+<a href="https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce">Olist • Brazilian E-Commerce Public Dataset</a> · Aggregated by destination and purchase month · <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a> · <a href="https://github.com/ankush-48/olist-nightly-etl">SQL and methodology</a></footer></main>
+<script src="data.js"></script><script>
+const el=id=>document.getElementById(id),fmt=n=>n.toLocaleString('en-US'),avg=(s,n)=>n?(s/n).toFixed(2):'—',pct=a=>a[0]?(100*a[1]/a[0]).toFixed(2)+'%':'—';
+for(const [id,idx] of [['year',0],['state',1]])for(const v of [...new Set(data.map(r=>r[idx].slice(0,4)))].sort())el(id).add(new Option(v,v));
+function draw(){
+ const groups={},total=Array(7).fill(0);
+ for(const [date,s,...values] of data){
+ if(!date.startsWith(el('year').value)||(el('state').value&&s!==el('state').value))continue;
+ const a=groups[s]??=Array(7).fill(0);values.forEach((x,i)=>{a[i]+=x;total[i]+=x});a[7]=a[1]/a[0]}
+ const k=+el('rank').value,list=Object.entries(groups).sort((a,b)=>b[1][k]-a[1][k]),max=Math.max(1,...list.map(x=>x[1][1]));
+ el('metrics').innerHTML=['Delivered','Late orders','Late rate','Late rating','On-time rating'].map((x,i)=>'<article><small>'+x+'</small><b>'+[fmt(total[0]),fmt(total[1]),pct(total),avg(total[3],total[2]),avg(total[5],total[4])][i]+'</b></article>').join('');
+ const lead=list.filter(x=>x[1][0]>=100&&x[1][7]>total[1]/total[0]).sort((a,b)=>b[1][1]-a[1][1])[0];
+ el('insight').textContent=lead?lead[0]+' has '+fmt(lead[1][1])+' late orders ('+pct(lead[1])+'), the largest late volume among states above the selected average with at least 100 deliveries. Check dispatch and transit times by route.':total[0]?fmt(total[2])+' late and '+fmt(total[4])+' on-time orders have ratings. Compare review coverage before interpreting differences.':'No eligible deliveries. Try another filter.';
+ el('rows').innerHTML=list.map(([s,a])=>'<tr><td>'+s+'</td><td>'+fmt(a[0])+'</td><td><i style="width:'+100*a[1]/max+'px"></i>'+fmt(a[1])+'</td><td>'+pct(a)+'</td><td>'+avg(a[3],a[2])+'</td><td>'+avg(a[5],a[4])+'</td><td>'+fmt(a[6])+'</td></tr>').join('')
+}
+document.querySelectorAll('select').forEach(x=>x.onchange=draw);draw()
+</script></html>
