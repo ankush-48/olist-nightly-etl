@@ -1,0 +1,28 @@
+{
+  "train": 41197,
+  "validation": 16782,
+  "test": 32150,
+  "late": 1421,
+  "models": {
+    "Logistic regression": {
+      "threshold": 0.057944857583434116,
+      "tp": 850,
+      "fp": 8384,
+      "fn": 571,
+      "tn": 22345,
+      "precision": 0.09205111544292831,
+      "recall": 0.5981703026038001,
+      "average_precision": 0.10263522502037972
+    },
+    "Boosted trees": {
+      "threshold": 0.04975201849766819,
+      "tp": 808,
+      "fp": 9409,
+      "fn": 613,
+      "tn": 21320,
+      "precision": 0.07908387980816287,
+      "recall": 0.5686136523574947,
+      "average_precision": 0.09072798345288995
+    }
+  }
+}

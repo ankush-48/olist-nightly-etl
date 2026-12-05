@@ -1,6 +1,45 @@
-# E-commerce Delivery Analytics | Nightly ETL Pipeline
+# E-commerce Delivery Analytics & Late-Delivery Prediction
 
-Python · PostgreSQL · Apache Airflow · Power BI reporting views
+[Open the live dashboard](https://ankush-48.github.io/olist-nightly-etl/) · [Verified Airflow run](https://github.com/ankush-48/olist-nightly-etl/actions/runs/47524429165) · [Power BI project](bi/Delivery.pbip) · [Model results](metrics.json)
+
+**Where should the operations team start?** Rio de Janeiro recorded 1,495 late deliveries. Its 12.11% late rate was almost twice the national 6.77%. Across Brazil, customers who received orders late rated them 2.27 out of 5 on average, compared with 4.29 for on-time orders.
+
+```mermaid
+flowchart LR
+  A[Olist ZIP] --> B[Airflow / Python COPY]
+  B --> C{Schema and quality checks}
+  C -->|fail| D[Rollback and retry]
+  C -->|pass| E[(PostgreSQL orders)]
+  E --> F[State-month SQL mart]
+  F --> G[Power BI]
+  F --> H[GitHub Pages snapshot]
+  E --> I[Time-split model evaluation]
+```
+
+## Three ways to explore
+
+* **Engineering** · [Loader](pipeline.py), [delta SQL](load.sql), [contract tests](checks.py) and [Airflow DAG](dags/nightly.py). GitHub Actions executes a real DAG against a synthetic PostgreSQL warehouse. The full Olist run was tested separately on local PostgreSQL.
+* **Analytics** · [Reporting SQL](report.sql) computes weighted metrics from additive counts. The browser report uses an exported historical snapshot. Run `python export.py` after a load and publish the changed docs/data.js to update it. Export checks order, late, rating-count and rating-sum totals.
+* **Power BI** · Open bi/Delivery.pbip in Desktop with PBIP and enhanced report format enabled. Refresh against localhost:55432, database olist. The imported model uses olist.monthly and five DAX measures. Its report defines late volume, ratings, monthly trend and state detail. Report JSON was schema checked. Desktop rendering and refresh remain unverified.
+
+## How much warning can checkout data provide?
+
+Install `python -m pip install -r requirements-ml.txt` and run `python train.py` with DATABASE_URL set after loading Olist. The script saves confusion counts, thresholds and scores in metrics.json.
+
+| April–August 2018 holdout | Late precision | Late recall | Average precision | False alerts |
+|---|---:|---:|---:|---:|
+| Logistic regression | 9.21% | 59.82% | 10.26% | 8,384 |
+| Boosted trees | 7.91% | 56.86% | 9.07% | 9,409 |
+
+Of 32,150 later orders, 1,421 were late (4.42%). Logistic regression caught 850, missed 571 and generated 9,234 alerts. Its alert group had roughly twice the background late rate. At this threshold, staff would check about eleven alerts per true delay. Use this as a prioritization experiment. Before paying for manual outreach, measure precision at a daily review budget on a new time window.
+
+Only destination state, purchase month, weekday, hour and promised lead time enter the models. This assumes the recorded promise is the original checkout estimate. The dataset does not track promise revisions. Delivery timestamps define labels and eligibility only. Reviews, dispatch and approval data are excluded. Results apply to completed deliveries with known timestamps and cannot predict cancellations.
+
+Training uses 41,197 pre-2018 purchases delivered before January 2018. Validation uses 16,782 January–March purchases delivered before April. Each threshold maximizes validation F1. No test observations enter fitting or threshold selection. The arrival cutoffs prevent future outcomes leaking backwards but can underrepresent slow orders near each cutoff.
+
+## Operations
+
+Check `select * from olist.health` after each scheduled load. A stale flag means the last successful transaction is over 26 hours old. Inspect missing delivery dates and Airflow logs. Restore the complete source archive and retry the failed task. Schema drift, duplicate primary keys, invalid ratings and missing customers are covered by rollback tests. The schedule needs a running Airflow host. GitHub Pages serves the dashboard independently.
 
 Based on project **#22 [Nightly ETL Pipeline](https://github.com/apache/airflow)** from the project PDF. The reporting layer supports **#21 [Product Analytics Dashboard](https://github.com/PostHog/posthog)**. This repository implements the pipeline using Airflow. It does not require PostHog.
 
@@ -31,4 +70,4 @@ Late means the delivery calendar date exceeded the estimated date. Only delivere
 
 Investigate Rio de Janeiro first. Its 1,495 late deliveries represent 12.11% of local orders, with reviews averaging 1.91 versus 4.24. São Paulo had more late orders (1,820) but a lower rate (4.49%). Compare dispatch and transit times by route before changing delivery promises.
 
-Source credit belongs to Olist. The dataset is not redistributed. The local test covered Python and PostgreSQL, not the Airflow container or Power BI Desktop.
+Source: Brazilian E-Commerce Public Dataset by Olist. State-month aggregates in docs/data.js are adapted under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). Raw records are excluded.

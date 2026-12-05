@@ -1,0 +1,66 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.1.0/schema.json",
+  "name": "ratings",
+  "position": {
+    "x": 640,
+    "y": 10,
+    "width": 625,
+    "height": 345,
+    "z": 650,
+    "tabOrder": 650
+  },
+  "visual": {
+    "visualType": "clusteredColumnChart",
+    "query": {
+      "queryState": {
+        "Category": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Delivery"
+                    }
+                  },
+                  "Property": "state"
+                }
+              },
+              "queryRef": "Delivery.state"
+            }
+          ]
+        },
+        "Y": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Delivery"
+                    }
+                  },
+                  "Property": "Late rating"
+                }
+              },
+              "queryRef": "Delivery.Late rating"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Delivery"
+                    }
+                  },
+                  "Property": "On-time rating"
+                }
+              },
+              "queryRef": "Delivery.On-time rating"
+            }
+          ]
+        }
+      }
+    }
+  }
+}
